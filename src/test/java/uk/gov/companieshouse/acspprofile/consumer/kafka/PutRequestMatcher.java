@@ -1,8 +1,9 @@
 package uk.gov.companieshouse.acspprofile.consumer.kafka;
 
-import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.github.tomakehurst.wiremock.http.Request;
 import com.github.tomakehurst.wiremock.http.RequestMethod;
@@ -12,9 +13,12 @@ import uk.gov.companieshouse.api.acspprofile.InternalAcspApi;
 
 public class PutRequestMatcher implements ValueMatcher<Request> {
 
-    private static final ObjectMapper objectMapper = new ObjectMapper()
-            .setSerializationInclusion(Include.NON_EMPTY)
-            .registerModule(new JavaTimeModule());
+   private static final ObjectMapper OBJECT_MAPPER =  JsonMapper.builder()
+                .defaultPropertyInclusion(JsonInclude.Value.construct(
+                        JsonInclude.Include.NON_NULL,
+                        JsonInclude.Include.NON_NULL))
+                .addModule(new JavaTimeModule())
+                .build();
 
     private final String expectedUrl;
     private final String expectedBody;
@@ -42,8 +46,8 @@ public class PutRequestMatcher implements ValueMatcher<Request> {
 
     private MatchResult matchBody(String actualBody) {
         try {
-            InternalAcspApi expected = objectMapper.readValue(expectedBody, InternalAcspApi.class);
-            InternalAcspApi actual = objectMapper.readValue(actualBody, InternalAcspApi.class);
+            InternalAcspApi expected = OBJECT_MAPPER.readValue(expectedBody, InternalAcspApi.class);
+            InternalAcspApi actual = OBJECT_MAPPER.readValue(actualBody, InternalAcspApi.class);
 
             MatchResult result = MatchResult.of(expected.equals(actual));
             if (!result.isExactMatch()) {
